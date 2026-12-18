@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember &amp; Ivory — Duel of the Lantern Court</title>
+<style>
+  :root{
+    --ink:#0b1220; --ink2:#101a2e; --felt:#123b3a; --felt2:#0d2c2f;
+    --gold:#e8b64c; --gold2:#ffdf8e; --ivory:#f6ecd7; --paper:#efe3c8;
+    --ember:#ff7a3c; --rose:#e5484d; --teal:#37c8b4; --violet:#8b7cf6;
+    --card-w:116px; --card-h:156px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-user-select:none; user-select:none}
+  html,body{height:100%}
+  body{
+    font-family:Georgia,'Iowan Old Style','Times New Roman',serif; color:var(--ivory);
+    background:
+      radial-gradient(1100px 620px at 50% -8%, #274b63 0%, transparent 60%),
+      radial-gradient(900px 700px at 88% 108%, #3a2450 0%, transparent 55%),
+      radial-gradient(800px 600px at 6% 100%, #14343a 0%, transparent 55%),
+      linear-gradient(180deg,#0a1120,#0b1526 55%,#08101e);
+    overflow:hidden;
+  }
+  #motes{position:fixed; inset:0; pointer-events:none; opacity:.85}
+  #app{position:relative; height:100vh; display:flex; flex-direction:column; padding:10px 18px 8px; max-width:1440px; margin:0 auto}
+  /* ---------- top bar ---------- */
+  header{display:flex; align-items:center; gap:14px; padding:2px 4px 6px}
+  .brand{display:flex; align-items:center; gap:10px}
+  .brand .lamp{font-size:26px; filter:drop-shadow(0 0 10px #ffb347)}
+  .brand h1{font-size:21px; letter-spacing:.14em; font-variant:small-caps; color:var(--gold2); text-shadow:0 2px 14px #000}
+  .brand small{display:block; font-size:11px; letter-spacing:.28em; color:#b9c6d8; font-variant:normal}
+  header .spacer{flex:1}
+  .pill{background:rgba(10,18,34,.72); border:1px solid #35507a; border-radius:999px; padding:5px 14px; font-size:13px; letter-spacing:.06em}
+  .pill b{color:var(--gold2)}
+  .iconbtn{background:rgba(10,18,34,.72); border:1px solid #35507a; color:var(--ivory); border-radius:999px;
+    padding:6px 14px; font-family:inherit; font-size:13px; cursor:pointer; letter-spacing:.05em}
+  .iconbtn:hover{border-color:var(--gold); color:var(--gold2)}
+  /* ---------- table ---------- */
+  #table{position:relative; flex:1; border-radius:26px; overflow:hidden;
+    background:
+      radial-gradient(ellipse 92% 78% at 50% 46%, #1a5a52 0%, var(--felt) 46%, var(--felt2) 78%, #082226 100%);
+    border:3px solid #6d4c1f;
+    box-shadow:inset 0 0 0 3px #2c1e0c, inset 0 0 90px rgba(0,0,0,.65), 0 18px 50px rgba(0,0,0,.55);
+  }
+  #table::before{content:""; position:absolute; inset:16px; border:2px solid rgba(232,182,76,.35); border-radius:20px; pointer-events:none}
+  #table::after{content:"✦  EMBER & IVORY  ✦"; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    font-size:15px; letter-spacing:.5em; color:rgba(246,236,215,.13); pointer-events:none; white-space:nowrap}
+  .side{position:absolute; left:0; right:0; display:flex; flex-direction:column; align-items:center; gap:2px}
+  #enemy-side{top:8px}
+  #player-side{bottom:6px}
+  .hero-row{display:flex; align-items:center; gap:16px; z-index:6; position:relative}
+  .hero{display:flex; align-items:center; gap:12px; background:linear-gradient(180deg,rgba(16,26,46,.92),rgba(10,17,32,.92));
+    border:2px solid #8a6a2f; border-radius:16px; padding:6px 16px 6px 8px; box-shadow:0 6px 18px rgba(0,0,0,.5); transition:.18s}
+  .hero.targetable{border-color:var(--rose); box-shadow:0 0 0 3px rgba(229,72,77,.45),0 0 26px rgba(229,72,77,.6); cursor:pointer; animation:pulse 1s infinite}
+  .hero .face{width:52px; height:52px; border-radius:50%; display:grid; place-items:center; font-size:30px;
+    background:radial-gradient(circle at 35% 30%,#ffe9b0,#e8b64c 55%,#9a6b1e); border:2px solid #5d4212; box-shadow:inset 0 -6px 12px rgba(0,0,0,.35)}
+  #enemy-hero .face{background:radial-gradient(circle at 35% 30%,#d8ccff,#8b7cf6 55%,#46348f); border-color:#2c1e5e}
+  .hero .who{line-height:1.12}
+  .hero .who b{font-size:16px; letter-spacing:.08em; font-variant:small-caps; color:var(--gold2)}
+  .hero .who span{display:block; font-size:11.5px; color:#b9c6d8; letter-spacing:.1em}
+  .life{display:flex; align-items:center; gap:6px; font-size:24px; font-weight:bold; color:#fff}
+  .life .heart{color:var(--rose); font-size:22px; filter:drop-shadow(0 0 6px rgba(229,72,77,.8))}
+  .emberbar{display:flex; align-items:center; gap:3px; background:rgba(10,18,34,.78); border:1px solid #35507a; border-radius:999px; padding:5px 12px}
+  .emberbar .gem{width:13px; height:13px; transform:rotate(45deg); border-radius:3px; background:#22344f; border:1px solid #3c5a86}
+  .emberbar .gem.on{background:linear-gradient(135deg,#ffd98a,#ff7a3c); border-color:#ffcf87; box-shadow:0 0 8px rgba(255,150,60,.9)}
+  .emberbar .num{font-size:14px; margin-left:7px; color:var(--gold2); font-weight:bold}
+  .deckpile{display:flex; align-items:center; gap:7px; font-size:13px; color:#cfe0f2; background:rgba(10,18,34,.66);
+    border:1px solid #35507a; border-radius:12px; padding:6px 11px}
+  .deckpile .mini{width:20px; height:28px; border-radius:4px; background:repeating-linear-gradient(45deg,#274b63 0 5px,#1a364e 5px 10px);
+    border:1.5px solid var(--gold); box-shadow:2px 2px 0 #12283e}
+  /* ---------- boards & hands ---------- */
+  .board{display:flex; justify-content:center; align-items:center; gap:14px; min-height:118px; z-index:2; padding:2px 0}
+  .slot{width:86px; height:112px; border:2px dashed rgba(246,236,215,.16); border-radius:12px}
+  .hand{display:flex; justify-content:center; z-index:4; min-height:calc(var(--card-h) - 38px)}
+  #enemy-hand{min-height:56px; margin-bottom:-16px}
+  #player-hand{margin-top:-14px}
+  .card{position:relative; width:var(--card-w); height:var(--card-h); border-radius:13px; flex:0 0 auto;
+    background:linear-gradient(165deg,#fdf6e0,#efe3c8 55%,#e2d0a8);
+    border:2.5px solid #8a6a2f; color:#2b1f0e; box-shadow:0 8px 20px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.5);
+    padding:7px 8px; display:flex; flex-direction:column; transition:transform .16s, box-shadow .16s, filter .16s}
+  .card .cost{position:absolute; top:-9px; left:-9px; width:32px; height:32px; transform:rotate(45deg); border-radius:8px;
+    background:linear-gradient(135deg,#ffd98a,#ff7a3c); border:2px solid #7a3c10; display:grid; place-items:center; z-index:2;
+    box-shadow:0 3px 8px rgba(0,0,0,.45)}
+  .card .cost b{transform:rotate(-45deg); font-size:17px; color:#3a1c05}
+  .card .name{font-size:13.5px; font-weight:bold; font-variant:small-caps; letter-spacing:.02em; text-align:center; line-height:1.05; min-height:29px; padding:0 4px}
+  .card .art{height:62px; border-radius:8px; border:1.5px solid rgba(90,64,20,.55); overflow:hidden; position:relative; margin:2px 0 5px}
+  .card .art svg{width:100%; height:100%; display:block}
+  .card .kind{font-size:10px; letter-spacing:.22em; text-align:center; color:#7a5c22; font-variant:small-caps}
+  .card .text{font-size:11.5px; line-height:1.22; text-align:center; flex:1; padding-top:2px}
+  .card .text b{color:#8a3c10}
+  .card .stats{position:absolute; bottom:-10px; left:0; right:0; display:flex; justify-content:space-between; padding:0 2px; z-index:2}
+  .card .atk,.card .hp{width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-size:18px; font-weight:bold;
+    border:2px solid rgba(0,0,0,.45); box-shadow:0 3px 8px rgba(0,0,0,.45); color:#fff}
+  .card .atk{background:radial-gradient(circle at 35% 30%,#ffb35c,#e05e1e 70%)}
+  .card .hp{background:radial-gradient(circle at 35% 30%,#ff8a8e,#c22e35 70%)}
+  .card .hp.hurt{background:radial-gradient(circle at 35% 30%,#ffd35c,#c27a1e 70%); color:#3a2405}
+  .card.spell{background:linear-gradient(165deg,#f3eaff,#e2d6ff 55%,#c9b8f5); border-color:#5e4a9e}
+  .card.rare{border-color:#c9971f; box-shadow:0 8px 22px rgba(0,0,0,.55),0 0 18px rgba(232,182,76,.55), inset 0 0 0 2px rgba(255,240,200,.8)}
+  .card .key{position:absolute; top:5px; right:6px; font-size:10px; background:rgba(43,31,14,.75); color:var(--gold2);
+    border-radius:5px; padding:1px 5px; letter-spacing:.05em}
+  /* hand fan */
+  #player-hand .card{margin:0 -7px; transform-origin:50% 120%}
+  #player-hand .card.playable{cursor:pointer}
+  #player-hand .card.playable:hover{transform:translateY(-34px) scale(1.14) rotate(0deg)!important; z-index:9;
+    box-shadow:0 22px 38px rgba(0,0,0,.65),0 0 22px rgba(232,182,76,.5)}
+  #player-hand .card.unplayable{filter:saturate(.35) brightness(.72)}
+  #player-hand .card.selected{transform:translateY(-40px) scale(1.15) rotate(0deg)!important; z-index:10;
+    box-shadow:0 24px 40px rgba(0,0,0,.7),0 0 0 3px var(--teal),0 0 28px rgba(55,200,180,.75)}
+  .card.back{width:58px; height:80px; margin:0 -13px; padding:0; overflow:hidden;
+    background:repeating-linear-gradient(45deg,#2c4a72 0 7px,#1d3557 7px 14px); border-color:var(--gold)}
+  .card.back::after{content:"🏮"; position:absolute; inset:0; display:grid; place-items:center; font-size:30px;
+    background:radial-gradient(circle at 50% 50%,rgba(255,200,90,.35),transparent 65%)}
+  /* board creatures */
+  .board .card{width:92px; height:122px; padding:6px 6px}
+  .board .card .name{font-size:11.5px; min-height:25px}
+  .board .card .art{height:48px}
+  .board .card .text{display:none}
+  .board .card .kind{display:none}
+  .board .card .key{top:auto; bottom:15px; right:50%; transform:translateX(50%); white-space:nowrap}
+  .board .card .cost{display:none}
+  .board .card.ready{cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,.55),0 0 16px rgba(55,200,180,.75)}
+  .board .card.ready:hover{transform:translateY(-6px)}
+  .board .card.exhausted{filter:saturate(.45) brightness(.8); transform:rotate(4deg)}
+  .board .card.attacker{box-shadow:0 10px 24px rgba(0,0,0,.6),0 0 0 3px var(--teal),0 0 26px rgba(55,200,180,.85); transform:translateY(-8px)}
+  .board .card.targetable{cursor:pointer; animation:pulse 1s infinite}
+  .board .card.guard::before{content:"🛡"; position:absolute; top:-13px; right:-9px; font-size:19px; z-index:3; filter:drop-shadow(0 2px 4px #000)}
+  .board .card.lunge{transition:transform .22s}
+  @keyframes pulse{0%,100%{box-shadow:0 8px 20px rgba(0,0,0,.55),0 0 0 3px rgba(229,72,77,.85),0 0 14px rgba(229,72,77,.5)}
+    50%{box-shadow:0 8px 20px rgba(0,0,0,.55),0 0 0 4px rgba(229,72,77,1),0 0 30px rgba(229,72,77,.9)}}
+  /* ---------- centre controls / log ---------- */
+  #midbar{position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); display:flex; justify-content:space-between;
+    align-items:center; padding:0 22px; z-index:5; pointer-events:none}
+  #log{width:252px; max-height:150px; overflow:hidden; background:rgba(8,14,26,.78); border:1px solid #35507a; border-radius:14px;
+    padding:9px 13px; font-size:12.5px; line-height:1.45; color:#d7e4f4; pointer-events:auto}
+  #log div{opacity:.55} #log div:last-child{opacity:1; color:var(--gold2)}
+  #endturn{pointer-events:auto; font-family:inherit; font-size:17px; font-variant:small-caps; letter-spacing:.1em; cursor:pointer;
+    color:#3a2405; background:linear-gradient(180deg,#ffe3a1,#e8b64c 60%,#c9971f); border:2px solid #7a5a14; border-radius:999px;
+    padding:13px 30px; box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 20px rgba(232,182,76,.4); transition:.15s}
+  #endturn:hover:not(:disabled){transform:translateY(-2px); box-shadow:0 12px 28px rgba(0,0,0,.6),0 0 30px rgba(232,182,76,.65)}
+  #endturn:disabled{filter:grayscale(.7) brightness(.65); cursor:default}
+  #hint{position:absolute; left:50%; bottom:calc(var(--card-h) + 74px); transform:translateX(-50%); z-index:6;
+    background:rgba(8,14,26,.85); border:1px solid var(--teal); color:#c9fff4; border-radius:999px; padding:6px 18px;
+    font-size:14px; letter-spacing:.04em; display:none; white-space:nowrap}
+  #banner{position:absolute; inset:0; display:none; place-items:center; z-index:8; pointer-events:none}
+  #banner span{font-size:52px; font-variant:small-caps; letter-spacing:.22em; color:var(--gold2);
+    text-shadow:0 4px 30px #000,0 0 60px rgba(232,182,76,.6); animation:bannerIn 1.15s ease both}
+  @keyframes bannerIn{0%{opacity:0; transform:scale(.8)}18%{opacity:1; transform:scale(1)}78%{opacity:1}100%{opacity:0; transform:scale(1.06)}}
+  .floater{position:absolute; z-index:9; font-size:27px; font-weight:bold; pointer-events:none; text-shadow:0 2px 8px #000;
+    animation:floatUp 1.05s ease-out both}
+  @keyframes floatUp{0%{opacity:0; transform:translate(-50%,6px) scale(.7)}18%{opacity:1; transform:translate(-50%,0) scale(1.15)}
+    100%{opacity:0; transform:translate(-50%,-56px) scale(1)}}
+  .shake{animation:shake .38s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}55%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+  footer{display:flex; justify-content:center; gap:22px; padding-top:6px; font-size:12px; color:#8fa5c0; letter-spacing:.06em}
+  footer b{color:#cfe0f2; background:rgba(255,255,255,.07); border:1px solid #35507a; border-bottom-width:2px; border-radius:5px; padding:0 6px}
+  /* ---------- overlays ---------- */
+  .overlay{position:fixed; inset:0; z-index:20; display:none; place-items:center;
+    background:radial-gradient(900px 600px at 50% 38%,rgba(38,70,96,.55),rgba(5,9,18,.88) 70%)}
+  .overlay.show{display:grid}
+  .panel{text-align:center; max-width:760px; padding:36px 48px; border-radius:26px;
+    background:linear-gradient(180deg,rgba(20,32,56,.96),rgba(10,17,32,.97)); border:2px solid #8a6a2f;
+    box-shadow:0 30px 80px rgba(0,0,0,.75), inset 0 0 60px rgba(232,182,76,.07)}
+  .panel .lampbig{font-size:64px; filter:drop-shadow(0 0 26px #ffb347); animation:sway 3.4s ease-in-out infinite; display:inline-block}
+  @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+  .panel h2{font-size:54px; font-variant:small-caps; letter-spacing:.1em; color:var(--gold2); text-shadow:0 4px 26px #000; line-height:1.05}
+  .panel h3{font-size:16px; letter-spacing:.34em; color:#b9c6d8; font-weight:normal; margin:8px 0 16px}
+  .panel p{font-size:16.5px; line-height:1.55; color:#e6eef9; max-width:600px; margin:0 auto 14px}
+  .panel p b{color:var(--gold2)}
+  .diffrow{display:flex; gap:12px; justify-content:center; margin:20px 0 8px}
+  .diff{font-family:inherit; cursor:pointer; border-radius:16px; padding:13px 20px; width:186px; text-align:center;
+    background:rgba(255,255,255,.04); border:2px solid #35507a; color:var(--ivory); transition:.15s}
+  .diff b{display:block; font-size:18px; font-variant:small-caps; letter-spacing:.08em; color:var(--gold2)}
+  .diff span{font-size:12.5px; color:#b9c6d8; line-height:1.35; display:block; margin-top:4px}
+  .diff:hover{border-color:var(--gold); transform:translateY(-3px)}
+  .diff.sel{border-color:var(--gold); background:rgba(232,182,76,.13); box-shadow:0 0 22px rgba(232,182,76,.35)}
+  .bigbtn{font-family:inherit; font-size:21px; font-variant:small-caps; letter-spacing:.14em; cursor:pointer; margin-top:16px;
+    color:#3a2405; background:linear-gradient(180deg,#ffe3a1,#e8b64c 60%,#c9971f); border:2px solid #7a5a14; border-radius:999px;
+    padding:15px 46px; box-shadow:0 12px 32px rgba(0,0,0,.6),0 0 28px rgba(232,182,76,.45); transition:.15s}
+  .bigbtn:hover{transform:translateY(-2px) scale(1.03)}
+  .ghostbtn{font-family:inherit; font-size:15px; cursor:pointer; margin:16px 0 0 12px; color:var(--ivory);
+    background:transparent; border:1.5px solid #4a6a96; border-radius:999px; padding:13px 26px}
+  .ghostbtn:hover{border-color:var(--gold); color:var(--gold2)}
+  .rules{text-align:left; font-size:15px; line-height:1.6; color:#e6eef9; max-width:600px; margin:0 auto}
+  .rules li{margin:7px 0 7px 20px}
+  .rules b{color:var(--gold2)}
+  #endpanel h2.win{color:#ffe9a8; text-shadow:0 4px 30px #000,0 0 70px rgba(255,200,80,.75)}
+  #endpanel h2.lose{color:#c9b8f5; text-shadow:0 4px 30px #000,0 0 70px rgba(139,124,246,.7)}
+  .scoreline{display:flex; gap:34px; justify-content:center; margin:16px 0 4px; font-size:15px; color:#b9c6d8}
+  .scoreline b{display:block; font-size:30px; color:#fff}
+</style>
+</head>
+<body>
+<canvas id="motes"></canvas>
+<div id="app">
+  <header>
+    <div class="brand"><span class="lamp">🏮</span>
+      <h1>Ember &amp; Ivory<small>DUEL OF THE LANTERN COURT</small></h1></div>
+    <div class="spacer"></div>
+    <div class="pill" id="turnpill">Turn <b>1</b></div>
+    <div class="pill" id="scorepill">Lanterns lit <b>0 – 0</b></div>
+    <button class="iconbtn" id="howbtn">How to play</button>
+    <button class="iconbtn" id="mutebtn">🔊 Sound</button>
+    <button class="iconbtn" id="newbtn">↺ New duel</button>
+  </header>
+
+  <div id="table">
+    <div class="side" id="enemy-side">
+      <div class="hand" id="enemy-hand"></div>
+      <div class="hero-row">
+        <div class="deckpile"><span class="mini"></span><span id="enemy-deck">24</span></div>
+        <div class="hero" id="enemy-hero">
+          <div class="face">🦉</div>
+          <div class="who"><b>The Lantern Keeper</b><span>KEEPER OF THE NINTH GATE</span></div>
+          <div class="life"><span class="heart">♥</span><span id="enemy-life">20</span></div>
+        </div>
+        <div class="emberbar" id="enemy-ember"></div>
+      </div>
+      <div class="board" id="enemy-board"></div>
+    </div>
+
+    <div id="midbar">
+      <div id="log"></div>
+      <button id="endturn">End turn ▸</button>
+    </div>
+    <div id="hint"></div>
+    <div id="banner"><span id="banner-text"></span></div>
+
+    <div class="side" id="player-side">
+      <div class="board" id="player-board"></div>
+      <div class="hero-row">
+        <div class="deckpile"><span class="mini"></span><span id="player-deck">24</span></div>
+        <div class="hero" id="player-hero">
+          <div class="face">🦊</div>
+          <div class="who"><b>You, the Ember Fox</b><span>CHALLENGER OF THE COURT</span></div>
+          <div class="life"><span class="heart">♥</span><span id="player-life">20</span></div>
+        </div>
+        <div class="emberbar" id="player-ember"></div>
+      </div>
+      <div class="hand" id="player-hand"></div>
+    </div>
+  </div>
+
+  <footer>
+    <span><b>1–7</b> select card</span><span><b>Enter</b> play / confirm</span>
+    <span><b>E</b> end turn</span><span><b>Esc</b> cancel</span><span><b>M</b> mute</span>
+    <span>Creatures glow teal when ready to attack</span>
+  </footer>
+</div>
+
+<div class="overlay show" id="title">
+  <div class="panel">
+    <span class="lampbig">🏮</span>
+    <h2>Ember &amp; Ivory</h2>
+    <h3>DUEL OF THE LANTERN COURT</h3>
+    <p>Every winter the <b>Lantern Keeper</b> lights nine gates and waits for a challenger.
+       Spend your <b>ember</b> to summon the court's creatures, guard your flame, and
+       snuff the Keeper's lantern before yours goes dark.</p>
+    <div class="diffrow" id="diffrow">
+      <button class="diff" data-diff="0"><b>🕯 Apprentice</b><span>Keeper starts at 16 life and plays gently. Learn the court.</span></button>
+      <button class="diff sel" data-diff="1"><b>🏮 Keeper</b><span>A fair duel: 20 life each, the Keeper trades wisely.</span></button>
+      <button class="diff" data-diff="2"><b>🌕 Ninth Gate</b><span>Keeper starts at 24 life with an extra card. Good luck.</span></button>
+    </div>
+    <button class="bigbtn" id="startbtn">Light the lanterns ▸</button>
+    <button class="ghostbtn" id="title-how">How to play</button>
+  </div>
+</div>
+
+<div class="overlay" id="how">
+  <div class="panel">
+    <h2 style="font-size:38px">How to play</h2>
+    <h3>THE RULES OF THE COURT</h3>
+    <ul class="rules">
+      <li>Each turn you gain one more <b>ember</b> ◆ (up to 10) and draw a card. Spend ember to play cards from your hand.</li>
+      <li><b>Creatures</b> wait a turn before attacking — unless they have <b>Swift</b>. Click a glowing creature, then click its target.</li>
+      <li><b>Guard</b> 🛡 creatures must be attacked first. <b>Drain</b> heals your hero for the damage dealt.</li>
+      <li>Creatures deal damage to each other at the same time. Reduce the Keeper to <b>0 life</b> to win — don't let yours reach 0.</li>
+      <li>Run out of deck and the cold bites: each draw from an empty deck costs 1 more life.</li>
+    </ul>
+    <button class="bigbtn" id="how-close">Back to the duel</button>
+  </div>
+</div>
+
+<div class="overlay" id="end">
+  <div class="panel" id="endpanel">
+    <span class="lampbig" id="end-icon">🏆</span>
+    <h2 id="end-title" class="win">The court is yours!</h2>
+    <h3 id="end-sub">THE NINTH GATE BURNS BRIGHT</h3>
+    <p id="end-text"></p>
+    <div class="scoreline">
+      <div>Turns<b id="end-turns">–</b></div>
+      <div>Your life<b id="end-life">–</b></div>
+      <div>Cards played<b id="end-played">–</b></div>
+      <div>Lanterns lit<b id="end-score">–</b></div>
+    </div>
+    <button class="bigbtn" id="rematchbtn">Duel again ▸</button>
+    <button class="ghostbtn" id="end-title-btn">Title screen</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= Ember & Ivory — an original offline card dueller =================
+   One self-contained page: deck, AI, rendering, sound and particles, no network. */
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let seed = (parseInt(params.get('seed') || '0', 10) >>> 0) || ((Math.random() * 2**31) >>> 0);
+function rnd(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=(rnd()*(i+1))|0; [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- card art: tiny original SVG scenes, drawn per card ---------- */
+function art(sky1, sky2, body){
+  return `<svg viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="g${sky1.slice(1)}${sky2.slice(1)}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient></defs>
+    <rect width="120" height="72" fill="url(#g${sky1.slice(1)}${sky2.slice(1)})"/>
+    <circle cx="96" cy="15" r="8" fill="#fff6d8" opacity=".92"/><circle cx="93" cy="13" r="7" fill="${sky1}" opacity=".35"/>
+    <path d="M0 58 Q30 46 60 56 T120 54 V72 H0 Z" fill="rgba(6,14,24,.55)"/>
+    ${body}</svg>`;
+}
+const A = {
+  wisp:   art('#2b4a7a','#7a4a8a','<circle cx="60" cy="36" r="13" fill="#ffe9a8"/><circle cx="60" cy="36" r="20" fill="#ffcf87" opacity=".35"/><circle cx="55" cy="34" r="2.4" fill="#3a2405"/><circle cx="65" cy="34" r="2.4" fill="#3a2405"/><path d="M54 42 Q60 46 66 42" stroke="#3a2405" fill="none" stroke-width="2"/>'),
+  fox:    art('#7a3a2b','#e08a3c','<path d="M38 58 L48 30 L56 44 L64 44 L72 30 L82 58 Q60 68 38 58Z" fill="#f2782e"/><path d="M50 58 Q60 50 70 58 Q60 64 50 58Z" fill="#fff3e0"/><circle cx="54" cy="48" r="2.2" fill="#2b1405"/><circle cx="66" cy="48" r="2.2" fill="#2b1405"/>'),
+  tortoise:art('#1d5a52','#37c8b4','<ellipse cx="60" cy="48" rx="30" ry="16" fill="#2e7d6b"/><path d="M36 48 a24 15 0 0 1 48 0Z" fill="#3fae94"/><path d="M48 36 l8 8 M64 34 l6 10 M44 46 h34" stroke="#1d5a52" stroke-width="2.4" fill="none"/><circle cx="93" cy="46" r="7" fill="#57c9a8"/><circle cx="95" cy="44" r="1.8" fill="#0b2c26"/>'),
+  moth:   art('#3a2b6b','#8b7cf6','<ellipse cx="42" cy="36" rx="20" ry="11" fill="#c9b8f5" transform="rotate(-24 42 36)"/><ellipse cx="78" cy="36" rx="20" ry="11" fill="#c9b8f5" transform="rotate(24 78 36)"/><ellipse cx="60" cy="42" rx="6" ry="15" fill="#5e4a9e"/><circle cx="60" cy="27" r="6" fill="#8b7cf6"/><path d="M56 22 Q48 12 42 12 M64 22 Q72 12 78 12" stroke="#e2d6ff" stroke-width="2" fill="none"/>'),
+  owl:    art('#1d3557','#4a6a96','<ellipse cx="60" cy="42" rx="19" ry="22" fill="#7a5c8a"/><ellipse cx="60" cy="48" rx="12" ry="14" fill="#d8ccff"/><circle cx="52" cy="34" r="7" fill="#fff6d8"/><circle cx="68" cy="34" r="7" fill="#fff6d8"/><circle cx="52" cy="34" r="3" fill="#1d1030"/><circle cx="68" cy="34" r="3" fill="#1d1030"/><path d="M57 41 h6 l-3 5Z" fill="#e8b64c"/>'),
+  stag:   art('#274b3a','#7ab86b','<ellipse cx="58" cy="50" rx="24" ry="13" fill="#b87a4a"/><circle cx="84" cy="36" r="9" fill="#c98d58"/><path d="M80 29 Q72 14 62 12 M84 28 Q84 12 76 6 M88 29 Q96 16 104 14" stroke="#8a5c33" stroke-width="3" fill="none"/><circle cx="86" cy="35" r="2" fill="#2b1405"/><path d="M44 60 v8 M72 60 v8" stroke="#8a5c33" stroke-width="4"/>'),
+  golem:  art('#4a3a2b','#8a6a4a','<rect x="40" y="26" width="40" height="34" rx="8" fill="#9a8a7a"/><rect x="48" y="14" width="24" height="18" rx="5" fill="#b0a08e"/><circle cx="54" cy="23" r="2.6" fill="#ffcf87"/><circle cx="66" cy="23" r="2.6" fill="#ffcf87"/><path d="M40 40 H26 M80 40 h14" stroke="#9a8a7a" stroke-width="10" stroke-linecap="round"/><path d="M50 34 l6 8 M68 36 l-5 9" stroke="#5e4f3f" stroke-width="2"/>'),
+  serpent:art('#123b3a','#2e8a7d','<path d="M18 58 Q44 30 66 48 T104 30" stroke="#37c8b4" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M18 58 Q44 30 66 48 T104 30" stroke="#a8f0e0" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="105" cy="29" r="8" fill="#2e8a7d"/><circle cx="107" cy="27" r="2" fill="#fff6d8"/><path d="M112 32 l8 3 M112 32 l7-4" stroke="#e5484d" stroke-width="2"/>'),
+  dragon: art('#8a2436','#e05e6b','<path d="M30 52 Q52 22 84 30 L104 20 L96 38 Q108 44 100 54 Q70 66 44 62Z" fill="#c23a4a"/><path d="M52 34 Q40 12 22 10 Q34 26 40 40Z" fill="#8a2436"/><circle cx="90" cy="32" r="2.6" fill="#ffe9a8"/><path d="M100 44 q12 2 16 10 q-12 2-18-4Z" fill="#ffb35c"/>'),
+  crane:  art('#7ab8c9','#e8f4f8','<ellipse cx="56" cy="48" rx="24" ry="12" fill="#fdfdf8"/><path d="M76 44 Q92 34 90 20" stroke="#fdfdf8" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="90" cy="19" r="6" fill="#fdfdf8"/><circle cx="90" cy="15" r="3.4" fill="#e5484d"/><path d="M95 20 l13 3-13 3Z" fill="#e8b64c"/><path d="M40 44 Q56 30 74 42 Q56 52 40 44Z" fill="#d8e8f0"/>'),
+  cat:    art('#2b2b4a','#5e5e8a','<circle cx="60" cy="42" r="19" fill="#3a3a5e"/><path d="M46 30 L42 14 L56 24 M74 30 L78 14 L64 24" fill="#3a3a5e"/><circle cx="53" cy="40" r="3" fill="#ffdf8e"/><circle cx="67" cy="40" r="3" fill="#ffdf8e"/><path d="M57 48 q3 3 6 0" stroke="#ffdf8e" fill="none" stroke-width="2"/><path d="M38 44 h-14 M40 50 l-13 4 M82 44 h14 M80 50 l13 4" stroke="#b9c6d8" stroke-width="1.6"/>'),
+  bear:   art('#3a2b1d','#7a5c3a','<circle cx="60" cy="44" r="21" fill="#8a6238"/><circle cx="44" cy="28" r="8" fill="#8a6238"/><circle cx="76" cy="28" r="8" fill="#8a6238"/><circle cx="44" cy="28" r="4" fill="#c9a06b"/><circle cx="76" cy="28" r="4" fill="#c9a06b"/><ellipse cx="60" cy="52" rx="10" ry="7" fill="#e8d0a8"/><circle cx="52" cy="40" r="2.6" fill="#2b1405"/><circle cx="68" cy="40" r="2.6" fill="#2b1405"/><ellipse cx="60" cy="49" rx="4" ry="3" fill="#2b1405"/>'),
+  lance:  art('#7a2b1d','#ff7a3c','<path d="M24 58 L88 16" stroke="#ffe9a8" stroke-width="5" stroke-linecap="round"/><path d="M88 16 l14-6-4 14Z" fill="#fff6d8"/><circle cx="46" cy="42" r="9" fill="#ffb35c" opacity=".8"/><circle cx="66" cy="29" r="6" fill="#ffdf8e" opacity=".8"/>'),
+  blessing:art('#1d5a52','#a8e6c9','<rect x="50" y="18" width="20" height="30" rx="6" fill="#e8b64c"/><rect x="54" y="23" width="12" height="20" rx="4" fill="#fff3c9"/><path d="M60 8 v6 M44 14 l4 5 M76 14 l-4 5" stroke="#ffdf8e" stroke-width="3" stroke-linecap="round"/><path d="M34 58 Q60 48 86 58" stroke="#a8f0e0" stroke-width="3" fill="none"/>'),
+  dawn:   art('#e08a3c','#ffe9a8','<circle cx="60" cy="52" r="20" fill="#fff3c9"/><path d="M14 58 h92" stroke="#7a3c10" stroke-width="4"/><path d="M60 18 v10 M34 26 l7 8 M86 26 l-7 8" stroke="#fff6d8" stroke-width="4" stroke-linecap="round"/>'),
+  kindling:art('#5e2b10','#e05e1e','<path d="M60 12 Q78 34 70 50 Q64 62 52 58 Q38 52 44 36 Q48 26 56 30 Q54 20 60 12Z" fill="#ff9a3c"/><path d="M60 30 Q70 42 64 52 Q56 58 50 50 Q46 40 54 34Z" fill="#ffe9a8"/>'),
+  starfall:art('#141c3a','#3a4a8a','<path d="M30 10 l4 12 12 1-10 8 3 12-9-7-9 7 3-12-10-8 12-1Z" fill="#ffdf8e"/><path d="M84 26 l3 9 9 1-7 6 2 9-7-5-7 5 2-9-7-6 9-1Z" fill="#fff6d8"/><path d="M58 44 l2.4 7 7 .8-5.6 4.6 1.8 7-5.6-4-5.6 4 1.8-7L48.4 52l7-.8Z" fill="#ffb35c"/>'),
+  veil:   art('#3a2b6b','#c9b8f5','<path d="M34 64 Q34 22 60 14 Q86 22 86 64 Q73 54 60 64 Q47 54 34 64Z" fill="#e2d6ff" opacity=".92"/><circle cx="52" cy="36" r="3" fill="#5e4a9e"/><circle cx="68" cy="36" r="3" fill="#5e4a9e"/><path d="M54 46 q6 5 12 0" stroke="#5e4a9e" fill="none" stroke-width="2.4"/>'),
+};
+
+/* ---------- the deck: 18 original cards ---------- */
+const CARDS = {
+  wisp:    {name:'Candle Wisp',      cost:1, type:'creature', atk:2, hp:1, art:'wisp',     text:'A brave little flame.'},
+  fox:     {name:'Ember Fox Cub',    cost:2, type:'creature', atk:3, hp:2, art:'fox',      text:'<b>Swift</b> — can attack at once.', kw:['swift']},
+  tortoise:{name:'Gate Tortoise',    cost:2, type:'creature', atk:1, hp:5, art:'tortoise', text:'<b>Guard</b> — foes must attack it first.', kw:['guard']},
+  moth:    {name:'Dusk Moth',        cost:3, type:'creature', atk:3, hp:3, art:'moth',     text:'<b>Drain</b> — heals you as it bites.', kw:['drain']},
+  cat:     {name:'Alley Oracle',     cost:3, type:'creature', atk:2, hp:3, art:'cat',      text:'When played, <b>draw a card</b>.', onPlay:'draw1'},
+  owl:     {name:'Archive Owl',      cost:4, type:'creature', atk:4, hp:4, art:'owl',      text:'It has read your future. It approves.'},
+  stag:    {name:'Mossback Stag',    cost:4, type:'creature', atk:3, hp:6, art:'stag',     text:'<b>Guard</b> — foes must attack it first.', kw:['guard']},
+  serpent: {name:'River Serpent',    cost:5, type:'creature', atk:5, hp:5, art:'serpent',  text:'<b>Swift</b> — can attack at once.', kw:['swift']},
+  golem:   {name:'Kiln Golem',       cost:6, type:'creature', atk:6, hp:7, art:'golem',    text:'Baked for a hundred years. Still warm.'},
+  crane:   {name:'Dawn Crane',       cost:5, type:'creature', atk:4, hp:5, art:'crane',    text:'<b>Drain</b> — heals you as it bites.', kw:['drain']},
+  bear:    {name:'Honey Bear',       cost:7, type:'creature', atk:7, hp:8, art:'bear',     text:'<b>Guard</b> — foes must attack it first.', kw:['guard']},
+  dragon:  {name:'Ninth-Gate Dragon',cost:8, type:'creature', atk:8, hp:8, art:'dragon',   text:'<b>Swift</b>. The gate itself, awake.', kw:['swift'], rare:true},
+  lance:   {name:'Ember Lance',      cost:2, type:'spell', art:'lance',   text:'Deal <b>3 damage</b> to any target.', spell:'lance'},
+  blessing:{name:'Lantern Blessing', cost:3, type:'spell', art:'blessing',text:'Restore <b>6 life</b> and draw a card.', spell:'blessing'},
+  dawn:    {name:'Second Dawn',      cost:3, type:'spell', art:'dawn',    text:'<b>Draw 2 cards</b>.', spell:'dawn'},
+  kindling:{name:'Kindling',         cost:0, type:'spell', art:'kindling',text:'Gain <b>+2 ember</b> this turn.', spell:'kindling'},
+  starfall:{name:'Starfall',         cost:5, type:'spell', art:'starfall',text:'Deal <b>2 damage</b> to all enemy creatures.', spell:'starfall', rare:true},
+  veil:    {name:'Ivory Veil',       cost:2, type:'spell', art:'veil',    text:'Give a friendly creature <b>+2/+3</b>.', spell:'veil'},
+};
+const RECIPE = ['wisp','wisp','fox','fox','tortoise','tortoise','kindling','lance','lance','moth','moth','cat','veil',
+  'owl','owl','stag','dawn','blessing','serpent','crane','golem','starfall','bear','dragon'];
+let uid = 1;
+function makeCard(id){ const d = CARDS[id]; return {uid:uid++, id, ...d, kw:[...(d.kw||[])], curHp:d.hp, ready:false, sick:true}; }
+function makeDeck(){ return shuffle(RECIPE.map(makeCard)); }
+
+/* ---------- sound: tiny WebAudio synth, no files ---------- */
+let audio = null, muted = false;
+function tone(f, t=0.12, type='sine', vol=0.16, slide=0){
+  if(muted) return;
+  try{
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain(), now = audio.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, now);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), now + t);
+    g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + t);
+    o.connect(g).connect(audio.destination); o.start(now); o.stop(now + t + 0.02);
+  }catch(e){}
+}
+const SFX = {
+  play: () => { tone(520,.1,'triangle'); setTimeout(()=>tone(780,.14,'triangle'),60); },
+  attack: () => tone(220,.16,'sawtooth',.1,-140),
+  hit: () => tone(140,.18,'square',.12,-70),
+  spell: () => { tone(880,.2,'sine',.14,500); },
+  draw: () => tone(660,.07,'triangle',.08),
+  heal: () => { tone(587,.16,'sine',.13); setTimeout(()=>tone(880,.22,'sine',.13),110); },
+  die: () => tone(320,.3,'triangle',.14,-220),
+  win: () => [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.32,'triangle',.16),i*140)),
+  lose: () => [392,330,262,196].forEach((f,i)=>setTimeout(()=>tone(f,.36,'triangle',.15),i*170)),
+  turn: () => tone(440,.1,'sine',.1),
+};
+
+/* ---------- game state ---------- */
+const DIFFS = [
+  {name:'Apprentice', enemyLife:16, enemyHand:3, smart:false},
+  {name:'Keeper',     enemyLife:20, enemyHand:4, smart:true},
+  {name:'Ninth Gate', enemyLife:24, enemyHand:5, smart:true},
+];
+let G = null, difficulty = 1, score = {you:0, keeper:0};
+function newSide(life){ return {life, maxLife:life, ember:0, emberMax:0, deck:makeDeck(), hand:[], board:[], fatigue:0}; }
+function newGame(){
+  uid = 1;
+  const d = DIFFS[difficulty];
+  G = { turn:1, active:'player', busy:false, over:false, played:0,
+        player:newSide(20), enemy:newSide(d.enemyLife),
+        selHand:-1, selAttacker:-1 };
+  for(let i=0;i<4;i++) drawCard(G.player, true);
+  for(let i=0;i<d.enemyHand;i++) drawCard(G.enemy, true);
+  for(const side of [G.player, G.enemy]){           // no dead opening hands
+    if(!side.hand.some(c => c.cost <= 1)){
+      const j = side.deck.findIndex(c => c.cost <= 1);
+      if(j >= 0){ side.deck.push(side.hand.pop()); side.hand.push(side.deck.splice(j,1)[0]); }
+    }
+  }
+  $('log').innerHTML = '';
+  log('The lanterns are lit. Your move, Ember Fox.');
+  startTurn('player', true);
+  render();
+}
+function drawCard(side, silent){
+  if(side.deck.length === 0){
+    side.fatigue++; side.life -= side.fatigue;
+    log(`The cold bites for ${side.fatigue}.`);
+    floater(side === G.player ? 'player-hero' : 'enemy-hero', `-${side.fatigue}`, '#9fd8ff');
+    checkEnd(); return;
+  }
+  if(side.hand.length >= 8){ side.deck.pop(); log('A card burns away — hand full.'); return; }
+  side.hand.push(side.deck.pop());
+  if(!silent) SFX.draw();
+}
+function startTurn(who, first){
+  G.active = who; G.selHand = -1; G.selAttacker = -1;
+  const side = G[who];
+  if(who === 'player' && !first) G.turn++;
+  side.emberMax = Math.min(10, side.emberMax + 1);
+  side.ember = side.emberMax;
+  side.board.forEach(c => { c.ready = true; c.sick = false; });
+  if(!first || who === 'enemy') drawCard(side);
+  if(who === 'player'){ if(!params.get('shot')) banner(G.turn === 1 ? 'Your turn' : `Turn ${G.turn}`); SFX.turn(); }
+  render();
+}
+function log(msg){
+  const el = document.createElement('div'); el.textContent = msg;
+  const box = $('log'); box.appendChild(el);
+  while(box.children.length > 5) box.removeChild(box.firstChild);
+}
+function banner(text){
+  $('banner-text').textContent = text;
+  const b = $('banner'); b.style.display = 'grid';
+  b.firstElementChild.style.animation = 'none'; void b.offsetWidth;
+  b.firstElementChild.style.animation = '';
+  setTimeout(() => b.style.display = 'none', 1180);
+}
+function floater(anchorId, text, color){
+  const a = $(anchorId); if(!a) return;
+  const t = $('table').getBoundingClientRect(), r = a.getBoundingClientRect();
+  const f = document.createElement('div'); f.className = 'floater'; f.textContent = text; f.style.color = color;
+  f.style.left = (r.left - t.left + r.width/2) + 'px'; f.style.top = (r.top - t.top + 6) + 'px';
+  $('table').appendChild(f); setTimeout(() => f.remove(), 1100);
+}
+function hint(text){ const h = $('hint'); h.textContent = text || ''; h.style.display = text ? 'block' : 'none'; }
+
+/* ---------- rendering ---------- */
+function cardHTML(c, opts={}){
+  const kw = c.kw && c.kw.length ? `<span class="key">${c.kw.map(k=>k[0].toUpperCase()+k.slice(1)).join(' · ')}</span>` : '';
+  const stats = c.type === 'creature'
+    ? `<div class="stats"><span class="atk">${c.atk}</span><span class="hp${c.curHp < c.hp ? ' hurt' : ''}">${c.curHp}</span></div>` : '';
+  return `<div class="cost"><b>${c.cost}</b></div>${kw}
+    <div class="name">${c.name}</div>
+    <div class="art">${A[c.art]}</div>
+    <div class="kind">${c.type === 'creature' ? '✦ Creature ✦' : '✧ Spell ✧'}</div>
+    <div class="text">${c.text}</div>${stats}`;
+}
+function emberHTML(side){
+  let gems = '';
+  for(let i=0;i<10;i++) gems += `<span class="gem${i < side.ember ? ' on' : ''}"></span>`;
+  return gems + `<span class="num">${side.ember}/${side.emberMax} ◆</span>`;
+}
+function render(){
+  if(!G) return;
+  $('turnpill').innerHTML = `Turn <b>${G.turn}</b> · ${G.active === 'player' ? 'your move' : 'Keeper thinking…'}`;
+  $('scorepill').innerHTML = `Lanterns lit <b>${score.you} – ${score.keeper}</b>`;
+  $('player-life').textContent = Math.max(0, G.player.life);
+  $('enemy-life').textContent = Math.max(0, G.enemy.life);
+  $('player-deck').textContent = G.player.deck.length;
+  $('enemy-deck').textContent = G.enemy.deck.length;
+  $('player-ember').innerHTML = emberHTML(G.player);
+  $('enemy-ember').innerHTML = emberHTML(G.enemy);
+  $('endturn').disabled = G.active !== 'player' || G.busy || G.over;
+
+  // enemy hand: card backs
+  $('enemy-hand').innerHTML = G.enemy.hand.map((_,i) =>
+    `<div class="card back" style="transform:rotate(${(i-(G.enemy.hand.length-1)/2)*5}deg)"></div>`).join('');
+
+  // boards
+  const targeting = G.selAttacker >= 0 || (G.selHand >= 0 && needsTarget(G.player.hand[G.selHand]));
+  for(const who of ['enemy','player']){
+    const side = G[who], el = $(who + '-board');
+    const guards = G.enemy.board.some(c => c.kw.includes('guard'));
+    let html = side.board.map((c,i) => {
+      const cls = ['card']; if(c.rare) cls.push('rare'); if(c.kw.includes('guard')) cls.push('guard');
+      if(who === 'player' && G.active === 'player' && !G.busy && c.ready && c.atk > 0) cls.push('ready');
+      if(who === 'player' && !c.ready) cls.push('exhausted');
+      if(who === 'player' && i === G.selAttacker) cls.push('attacker');
+      if(who === 'enemy' && targeting && G.selAttacker >= 0 && (!guards || c.kw.includes('guard'))) cls.push('targetable');
+      if(targeting && G.selHand >= 0 && spellTargetOk(G.player.hand[G.selHand], who)) cls.push('targetable');
+      return `<div class="${cls.join(' ')}" data-board="${who}" data-i="${i}">${cardHTML(c)}</div>`;
+    }).join('');
+    for(let i = side.board.length; i < 5; i++) html += '<div class="slot"></div>';
+    el.innerHTML = html;
+  }
+  // hero target highlights
+  const guards = G.enemy.board.some(c => c.kw.includes('guard'));
+  $('enemy-hero').classList.toggle('targetable',
+    (G.selAttacker >= 0 && !guards) || (G.selHand >= 0 && G.player.hand[G.selHand]?.spell === 'lance'));
+  $('player-hero').classList.toggle('targetable',
+    G.selHand >= 0 && G.player.hand[G.selHand]?.spell === 'lance');
+
+  // player hand fan
+  const n = G.player.hand.length;
+  $('player-hand').innerHTML = G.player.hand.map((c,i) => {
+    const playable = G.active === 'player' && !G.busy && !G.over && c.cost <= G.player.ember &&
+      (c.type !== 'creature' || G.player.board.length < 5);
+    const rot = (i - (n-1)/2) * 4.5, lift = Math.abs(i - (n-1)/2) * 5;
+    return `<div class="card ${c.type}${c.rare ? ' rare' : ''} ${playable ? 'playable' : 'unplayable'}${i === G.selHand ? ' selected' : ''}"
+      data-hand="${i}" style="transform:rotate(${rot}deg) translateY(${lift}px); z-index:${i}">
+      <span class="key" style="top:auto;bottom:6px;right:6px">${i+1}</span>${cardHTML(c)}</div>`;
+  }).join('');
+  bindClicks();
+}
+function needsTarget(c){ return c && (c.spell === 'lance' || c.spell === 'veil'); }
+function spellTargetOk(c, who){
+  if(!c) return false;
+  if(c.spell === 'lance') return true;
+  if(c.spell === 'veil') return who === 'player';
+  return false;
+}
+
+/* ---------- playing cards & combat ---------- */
+function playCard(who, handIdx, target){
+  const side = G[who], foe = G[who === 'player' ? 'enemy' : 'player'];
+  const c = side.hand[handIdx];
+  if(!c || c.cost > side.ember) return false;
+  side.ember -= c.cost; side.hand.splice(handIdx, 1);
+  if(who === 'player') G.played++;
+  const whoName = who === 'player' ? 'You play' : 'Keeper plays';
+  if(c.type === 'creature'){
+    c.ready = c.kw.includes('swift'); c.sick = !c.ready;
+    side.board.push(c);
+    log(`${whoName} ${c.name} (${c.atk}/${c.hp}).`);
+    SFX.play();
+    if(c.onPlay === 'draw1'){ drawCard(side); log(`${c.name} peers ahead — a card drawn.`); }
+  } else {
+    log(`${whoName} ${c.name}.`); SFX.spell();
+    if(c.spell === 'lance' && target){
+      if(target.hero){ damageHero(target.hero, 3, who); }
+      else { damageCreature(target.side, target.idx, 3); }
+    }
+    if(c.spell === 'blessing'){ side.life = Math.min(side.maxLife + 6, side.life + 6);
+      floater(who + '-hero', '+6', '#7dffb0'); SFX.heal(); drawCard(side); }
+    if(c.spell === 'dawn'){ drawCard(side); drawCard(side); }
+    if(c.spell === 'kindling'){ side.ember += 2; log('Kindling flares: +2 ember.'); }
+    if(c.spell === 'starfall'){
+      [...foe.board].forEach((ec) => { ec.curHp -= 2; });
+      log('Stars rain on the Keeper\u2019s court.');
+      sweepDead(); $('table').classList.add('shake'); setTimeout(()=>$('table').classList.remove('shake'), 400);
+    }
+    if(c.spell === 'veil' && target && !target.hero){
+      const t = G[target.side].board[target.idx];
+      if(t){ t.atk += 2; t.hp += 3; t.curHp += 3; log(`${t.name} grows +2/+3 under the veil.`); }
+    }
+  }
+  render(); checkEnd();
+  return true;
+}
+function damageHero(who, dmg, fromWho){
+  G[who].life -= dmg;
+  floater(who + '-hero', `-${dmg}`, '#ff8a8e'); SFX.hit();
+  const el = $(who + '-hero'); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'), 400);
+  log(`${who === 'player' ? 'Your' : 'The Keeper\u2019s'} lantern flickers: ${Math.max(0,G[who].life)} life left.`);
+}
+function damageCreature(sideWho, idx, dmg){
+  const c = G[sideWho].board[idx]; if(!c) return;
+  c.curHp -= dmg; SFX.hit();
+  log(`${c.name} takes ${dmg} damage.`);
+  sweepDead();
+}
+function sweepDead(){
+  for(const who of ['player','enemy']){
+    const dead = G[who].board.filter(c => c.curHp <= 0);
+    dead.forEach(c => { log(`${c.name} is snuffed out.`); SFX.die(); });
+    G[who].board = G[who].board.filter(c => c.curHp > 0);
+  }
+}
+async function attack(who, atkIdx, target){
+  const side = G[who], foeWho = who === 'player' ? 'enemy' : 'player', foe = G[foeWho];
+  const a = side.board[atkIdx]; if(!a || !a.ready) return;
+  a.ready = false; SFX.attack();
+  const el = document.querySelector(`[data-board="${who}"][data-i="${atkIdx}"]`);
+  if(el){ el.classList.add('lunge'); el.style.transform = `translateY(${who === 'player' ? -26 : 26}px) scale(1.08)`; }
+  await wait(240);
+  if(target.hero){
+    log(`${a.name} strikes the ${foeWho === 'player' ? 'Ember Fox' : 'Lantern Keeper'} for ${a.atk}!`);
+    damageHero(foeWho, a.atk, who);
+    if(a.kw.includes('drain')){ side.life += a.atk; floater(who+'-hero', `+${a.atk}`, '#7dffb0'); }
+  } else {
+    const d = foe.board[target.idx];
+    if(d){
+      log(`${a.name} clashes with ${d.name}.`);
+      d.curHp -= a.atk; a.curHp -= d.atk;
+      if(a.kw.includes('drain')){ side.life += a.atk; floater(who+'-hero', `+${a.atk}`, '#7dffb0'); }
+      SFX.hit(); sweepDead();
+    }
+  }
+  render(); checkEnd();
+}
+function checkEnd(){
+  if(!G || G.over) return;
+  if(G.enemy.life <= 0 || G.player.life <= 0){
+    G.over = true;
+    const win = G.enemy.life <= 0 && G.player.life > 0;
+    if(win) score.you++; else score.keeper++;
+    setTimeout(() => showEnd(win), 650);
+    render();
+  }
+}
+function showEnd(win){
+  $('end-icon').textContent = win ? '🏆' : '🌑';
+  const t = $('end-title');
+  t.textContent = win ? 'The court is yours!' : 'Your lantern goes dark…';
+  t.className = win ? 'win' : 'lose';
+  $('end-sub').textContent = win ? 'THE NINTH GATE BURNS BRIGHT' : 'THE KEEPER KEEPS THE NIGHT — THIS TIME';
+  $('end-text').innerHTML = win
+    ? 'The Keeper bows, owl-eyes gleaming. <b>“Well played, little fox. The gates are yours until winter returns.”</b>'
+    : 'The Keeper relights your lantern with a kindly claw. <b>“Again, challenger? The court loves a rematch.”</b>';
+  $('end-turns').textContent = G.turn;
+  $('end-life').textContent = Math.max(0, G.player.life);
+  $('end-played').textContent = G.played;
+  $('end-score').textContent = `${score.you} – ${score.keeper}`;
+  $('end').classList.add('show');
+  win ? SFX.win() : SFX.lose();
+}
+
+/* ---------- player input ---------- */
+function bindClicks(){
+  document.querySelectorAll('[data-hand]').forEach(el => el.onclick = () => onHand(+el.dataset.hand));
+  document.querySelectorAll('[data-board]').forEach(el => el.onclick = () => onBoard(el.dataset.board, +el.dataset.i));
+  $('enemy-hero').onclick = () => onHero('enemy');
+  $('player-hero').onclick = () => onHero('player');
+}
+function onHand(i){
+  if(G.active !== 'player' || G.busy || G.over) return;
+  const c = G.player.hand[i];
+  if(c.cost > G.player.ember){ hint(`Not enough ember for ${c.name} (needs ${c.cost} ◆).`); return; }
+  if(c.type === 'creature' && G.player.board.length >= 5){ hint('Your court is full (5 creatures).'); return; }
+  G.selAttacker = -1;
+  if(needsTarget(c)){
+    if(c.spell === 'veil' && G.player.board.length === 0){ hint('Ivory Veil needs a friendly creature.'); return; }
+    G.selHand = G.selHand === i ? -1 : i;
+    hint(G.selHand >= 0 ? (c.spell === 'lance' ? 'Choose a target for Ember Lance.' : 'Choose a friendly creature to veil.') : '');
+    render(); return;
+  }
+  hint(''); playCard('player', i);
+}
+function onBoard(who, i){
+  if(G.active !== 'player' || G.busy || G.over) return;
+  if(G.selHand >= 0){
+    const c = G.player.hand[G.selHand];
+    if(spellTargetOk(c, who)){ const idx = G.selHand; G.selHand = -1; hint(''); playCard('player', idx, {side:who, idx}); }
+    return;
+  }
+  if(who === 'player'){
+    const c = G.player.board[i];
+    if(c.ready && c.atk > 0){ G.selAttacker = G.selAttacker === i ? -1 : i;
+      hint(G.selAttacker >= 0 ? `${c.name} ready — click an enemy ${G.enemy.board.some(x=>x.kw.includes('guard')) ? 'Guard' : 'creature or the Keeper'} to attack.` : '');
+      render(); }
+    return;
+  }
+  if(G.selAttacker >= 0){
+    const guards = G.enemy.board.some(c => c.kw.includes('guard'));
+    if(guards && !G.enemy.board[i].kw.includes('guard')){ hint('A Guard blocks the way — attack it first!'); return; }
+    const a = G.selAttacker; G.selAttacker = -1; hint('');
+    G.busy = true; attack('player', a, {idx:i}).then(() => { G.busy = false; render(); });
+  }
+}
+function onHero(who){
+  if(G.active !== 'player' || G.busy || G.over) return;
+  if(G.selHand >= 0 && G.player.hand[G.selHand]?.spell === 'lance'){
+    const idx = G.selHand; G.selHand = -1; hint(''); playCard('player', idx, {hero:who}); return;
+  }
+  if(who === 'enemy' && G.selAttacker >= 0){
+    if(G.enemy.board.some(c => c.kw.includes('guard'))){ hint('A Guard blocks the way — attack it first!'); return; }
+    const a = G.selAttacker; G.selAttacker = -1; hint('');
+    G.busy = true; attack('player', a, {hero:'enemy'}).then(() => { G.busy = false; render(); });
+  }
+}
+$('endturn').onclick = () => { if(G.active === 'player' && !G.busy && !G.over){ hint(''); enemyTurn(); } };
+document.addEventListener('keydown', e => {
+  if($('title').classList.contains('show') || $('how').classList.contains('show')) return;
+  const k = e.key.toLowerCase();
+  if(k >= '1' && k <= '7'){ const i = +k - 1; if(G.player.hand[i]) onHand(i); }
+  else if(k === 'e') $('endturn').click();
+  else if(k === 'm') toggleMute();
+  else if(k === 'escape'){ G.selHand = -1; G.selAttacker = -1; hint(''); render(); }
+  else if(k === 'enter' && G.selHand >= 0){ const c = G.player.hand[G.selHand];
+    if(!needsTarget(c)){ const i = G.selHand; G.selHand = -1; playCard('player', i); } }
+});
+
+/* ---------- the Keeper's brain ---------- */
+async function enemyTurn(){
+  G.busy = true; G.selHand = -1; G.selAttacker = -1;
+  banner('Keeper\u2019s turn'); render();
+  await wait(650);
+  startTurn('enemy');
+  const smart = DIFFS[difficulty].smart;
+  // play cards: kindling first, then biggest affordable, spells with judgement
+  let guard = 0;
+  while(guard++ < 12 && !G.over){
+    const hand = G.enemy.hand;
+    let idx = hand.findIndex(c => c.spell === 'kindling');
+    if(idx < 0){
+      const playable = hand.map((c,i)=>[c,i]).filter(([c]) =>
+        c.cost <= G.enemy.ember && (c.type !== 'creature' || G.enemy.board.length < 5) &&
+        !(c.spell === 'veil' && G.enemy.board.length === 0) &&
+        !(c.spell === 'starfall' && G.player.board.length < 2) &&
+        !(c.spell === 'blessing' && G.enemy.life > G.enemy.maxLife - 4 && smart));
+      if(!playable.length) break;
+      playable.sort((a,b) => (b[0].cost + (b[0].type==='creature'?2:0)) - (a[0].cost + (a[0].type==='creature'?2:0)));
+      idx = playable[0][1];
+    }
+    const c = hand[idx];
+    let target = null;
+    if(c.spell === 'lance'){
+      const killable = G.player.board.findIndex(p => p.curHp <= 3 && p.atk >= 3);
+      target = killable >= 0 && smart ? {side:'player', idx:killable}
+             : (G.player.life <= 3 ? {hero:'player'} : (G.player.board.length ? {side:'player', idx:0} : {hero:'player'}));
+    }
+    if(c.spell === 'veil'){
+      let best = 0; G.enemy.board.forEach((b,i)=>{ if(b.atk > G.enemy.board[best].atk) best = i; });
+      target = {side:'enemy', idx:best};
+    }
+    if(!playCard('enemy', idx, target)) break;
+    await wait(620);
+  }
+  // attacks
+  for(let i = 0; i < G.enemy.board.length && !G.over; i++){
+    const a = G.enemy.board[i];
+    if(!a.ready || a.atk === 0) continue;
+    const guards = G.player.board.map((c,j)=>[c,j]).filter(([c]) => c.kw.includes('guard'));
+    let target;
+    if(guards.length){
+      guards.sort((x,y) => x[0].curHp - y[0].curHp);
+      target = {idx: guards[0][1]};
+    } else if(smart){
+      const trade = G.player.board.findIndex(p => p.curHp <= a.atk && p.atk >= 4 && a.curHp > p.atk);
+      const lethal = G.player.life <= a.atk;
+      target = (!lethal && trade >= 0) ? {idx: trade} : {hero:'player'};
+    } else {
+      target = (G.player.board.length && rnd() < 0.45) ? {idx:(rnd()*G.player.board.length)|0} : {hero:'player'};
+    }
+    await attack('enemy', i, target);
+    await wait(380);
+  }
+  G.busy = false;
+  if(!G.over) startTurn('player');
+  render();
+}
+
+/* ---------- chrome: title, help, mute ---------- */
+function toggleMute(){ muted = !muted; $('mutebtn').textContent = muted ? '🔇 Muted' : '🔊 Sound'; }
+$('mutebtn').onclick = toggleMute;
+$('howbtn').onclick = () => $('how').classList.add('show');
+$('title-how').onclick = () => $('how').classList.add('show');
+$('how-close').onclick = () => $('how').classList.remove('show');
+$('diffrow').querySelectorAll('.diff').forEach(b => b.onclick = () => {
+  difficulty = +b.dataset.diff;
+  $('diffrow').querySelectorAll('.diff').forEach(x => x.classList.toggle('sel', x === b));
+  tone(660,.08,'triangle',.1);
+});
+function startDuel(){ $('title').classList.remove('show'); $('end').classList.remove('show'); newGame(); }
+$('startbtn').onclick = startDuel;
+$('rematchbtn').onclick = startDuel;
+$('newbtn').onclick = () => { if(!$('title').classList.contains('show')) startDuel(); };
+$('end-title-btn').onclick = () => { $('end').classList.remove('show'); $('title').classList.add('show'); };
+
+/* ---------- drifting ember motes ---------- */
+(function motes(){
+  const cv = $('motes'), ctx = cv.getContext('2d');
+  let W, H; const P = [];
+  function size(){ W = cv.width = innerWidth; H = cv.height = innerHeight; }
+  size(); addEventListener('resize', size);
+  for(let i=0;i<70;i++) P.push({x:Math.random(), y:Math.random(), r:.8+Math.random()*2.2, s:.00012+Math.random()*.0004, ph:Math.random()*6.28});
+  (function frame(t){
+    ctx.clearRect(0,0,W,H);
+    for(const p of P){
+      p.y -= p.s; if(p.y < -0.02){ p.y = 1.02; p.x = Math.random(); }
+      const x = (p.x + Math.sin(t/1600 + p.ph) * 0.012) * W, y = p.y * H;
+      const tw = .45 + .55 * Math.abs(Math.sin(t/900 + p.ph));
+      ctx.beginPath(); ctx.arc(x, y, p.r, 0, 6.29);
+      ctx.fillStyle = `rgba(255,${170+((tw*60)|0)},90,${.5*tw})`; ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  })(0);
+})();
+
+/* ---------- screenshot staging (?shot=title|battle|win|loss&seed=n) ----------
+   Real game states rendered by the same code, so the entry's screenshots show
+   the title, a mid-duel table, and both endings exactly as players see them. */
+function stage(shot){
+  newGame();
+  if(shot === 'title'){ $('title').classList.add('show'); return; }
+  $('title').classList.remove('show');
+  const P = G.player, E = G.enemy;
+  P.board = ['stag','fox','moth'].map(id => { const c = makeCard(id); c.ready = true; c.sick = false; return c; });
+  P.board[0].curHp = 4;
+  E.board = ['tortoise','owl','wisp'].map(id => { const c = makeCard(id); c.ready = false; return c; });
+  E.board[1].curHp = 2;
+  P.hand = ['dragon','lance','crane','kindling','veil'].map(makeCard);
+  E.hand = [makeCard('golem'), makeCard('dawn'), makeCard('serpent')];
+  P.life = 14; E.life = 11; P.emberMax = 6; P.ember = 6; E.emberMax = 6; E.ember = 2;
+  G.turn = 6; G.played = 9;
+  log('Ember Fox Cub darts in for 3!');
+  log('Archive Owl is singed — 2 life left.');
+  log('Your turn. The dragon stirs in your hand…');
+  if(shot === 'win'){ E.life = 0; P.life = 9; G.over = true; score.you = 1; render(); showEnd(true); return; }
+  if(shot === 'loss'){ P.life = 0; E.life = 6; G.over = true; score.keeper = 1; render(); showEnd(false); return; }
+  render();
+}
+const shot = params.get('shot');
+if(shot) stage(shot); else { newGame(); }
+</script>
+</body>
+</html>
